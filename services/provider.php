@@ -1,12 +1,12 @@
 <?php
 
+use Joomgallery\Plugin\Content\Joomgallery\Extension\JoomGalleryPlugin;
 use Joomla\CMS\Extension\PluginInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Plugin\PluginHelper;
 use Joomla\DI\Container;
 use Joomla\DI\ServiceProviderInterface;
 use Joomla\Event\DispatcherInterface;
-use Joomgallery\Plugin\Content\Joomgallery\Extension\JoomGalleryPlugin;
 
     return new class() implements ServiceProviderInterface
     {
@@ -15,14 +15,14 @@ use Joomgallery\Plugin\Content\Joomgallery\Extension\JoomGalleryPlugin;
             $container->set(
                 PluginInterface::class,
                 function (Container $container) {
-    
+
                     $config = (array) PluginHelper::getPlugin('content', 'joomgallery');
                     $subject = $container->get(DispatcherInterface::class);
                     $app = Factory::getApplication();
-                    
+
                     $plugin = new JoomGalleryPlugin($subject, $config);
                     $plugin->setApplication($app);
-    
+
                     return $plugin;
                 }
             );
