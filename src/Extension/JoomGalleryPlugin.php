@@ -6,7 +6,6 @@ namespace Joomgallery\Plugin\Content\Joomgallery\Extension;
 
 use Joomgallery\Component\Joomgallery\Administrator\Helper\JoomHelper;
 use Joomla\CMS\Component\ComponentHelper;
-use Joomla\CMS\Event\Result\ResultAwareInterface;
 use Joomla\CMS\Factory;
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Layout\LayoutHelper;
@@ -14,7 +13,6 @@ use Joomla\CMS\Plugin\CMSPlugin;
 use Joomla\Event\Event;
 use Joomla\Event\SubscriberInterface;
 
-use Joomla\Registry\Registry;
 
 class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 {
