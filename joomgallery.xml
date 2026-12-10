@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <extension method="upgrade" type="plugin" group="content">
-    <name>JoomGalleryPlugin</name>
+    <name>PLG_CONTENT_JOOMGALLERY</name>
     <version>1.1</version>
     <description>PLG_CONTENT_JOOMGALLERY_DESC</description>
     <author>JoomGallery::ProjectTeam</author>
@@ -9,16 +9,22 @@
     <creationDate>2024-4-27</creationDate>
     <copyright>(C) 2024 JoomGallery::ProjectTeam</copyright>
     <license>GNU General Public License version 3 or later</license>
-    <namespace path="src">My\Plugin\Content\Joomgallery</namespace>
+    <namespace path="src">Joomgallery\Plugin\Content\Joomgallery</namespace>
     <files>
         <folder plugin="joomgallery">services</folder>
         <folder>src</folder>
         <folder>language</folder>
     </files>
     <languages>
-        <language tag="en-GB">language/en-GB/JoomGalleryPlugin.ini</language>
-        <language tag="en-GB">language/en-GB/JoomGalleryPlugin.sys.ini</language>
+        <language tag="en-GB">language/en-GB/plg_content_joomgallery.ini</language>
+        <language tag="en-GB">language/en-GB/plg_content_joomgallery.sys.ini</language>
+        <language tag="nl-NL">language/nl-NL/plg_content_joomgallery.ini</language>
+        <language tag="nl-NL">language/nl-NL/plg_content_joomgallery.sys.ini</language>
     </languages>
+    <changelogurl>https://raw.githubusercontent.com/Tazzios/JoomGalleryPlugin/main/changelog.xml</changelogurl>
+    <updateservers>
+        <server type="extension" priority="1" name="JoomGalleryPlugin">https://raw.githubusercontent.com/Tazzios/JoomGalleryPlugin/main/updates.xml</server>
+    </updateservers>
     <config>
       <fields name="params">
          <fieldset name="basic">

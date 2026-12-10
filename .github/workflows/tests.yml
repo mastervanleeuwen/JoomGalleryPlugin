@@ -1,0 +1,79 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint (PHP ${{ matrix.php }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # Joomla 5 needs PHP 8.1+, Joomla 6 needs PHP 8.3+
+        php: ['8.1', '8.2', '8.3', '8.4']
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+      - name: PHP syntax check
+        run: find services src -name '*.php' -print0 | xargs -0 -n1 php -l
+
+  manifest:
+    name: Joomla manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install xmllint
+        run: sudo apt-get update && sudo apt-get install -y libxml2-utils
+      - name: XML is well formed
+        run: xmllint --noout joomgallery.xml updates.xml changelog.xml
+      - name: Every file and folder in the manifest exists
+        run: |
+          manifest=joomgallery.xml
+          for d in $(xmllint --xpath '//files/folder/text()' "$manifest"); do
+            test -d "$d" || { echo "::error file=$manifest::missing folder $d"; exit 1; }
+          done
+          for f in $(xmllint --xpath '//languages/language/text()' "$manifest"); do
+            test -f "$f" || { echo "::error file=$manifest::missing language file $f"; exit 1; }
+          done
+      - name: Provider and extension class exist
+        run: test -f services/provider.php && test -f src/Extension/JoomGalleryPlugin.php
+
+  javascript:
+    name: JavaScript and release script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax check
+        run: |
+          for f in tools/*.js; do node --check "$f"; done
+      - name: Release script tests
+        run: node --test tests/js/*.test.js
+
+  php-cs-fixer:
+    name: PHP-CS-Fixer
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          coverage: none
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-ansi --no-interaction --no-progress
+      - name: Run PHP-CS-Fixer
+        env:
+          PHP_CS_FIXER_IGNORE_ENV: true
+        run: ./vendor/bin/php-cs-fixer fix -vvv --dry-run --diff

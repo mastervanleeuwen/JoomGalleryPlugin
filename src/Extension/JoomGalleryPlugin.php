@@ -1,5 +1,5 @@
 <?php
-namespace My\Plugin\Content\Joomgallery\Extension;
+namespace Joomgallery\Plugin\Content\Joomgallery\Extension;
 
 // no direct access
 defined('_JEXEC') or die;
@@ -27,28 +27,41 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                 ];
     }
 
+	/**
+	 * Parses tag options. Options may be separated by '|' and/or spaces,
+	 * e.g. 'type=thumbnail align=right' or 'type=thumbnail|align=right'.
+	 * A bare word (e.g. 'caption', 'nolink') becomes a flag with value '1'.
+	 */
+	public static function parseOptions(string $raw): array
+	{
+		$raw = str_replace('&nbsp;', ' ', $raw);
+		$out = [];
+		foreach (preg_split('/[|\s]+/', trim($raw), -1, PREG_SPLIT_NO_EMPTY) as $part) {
+			$kv = explode('=', $part, 2);
+			$out[strtolower($kv[0])] = isset($kv[1]) ? trim($kv[1], '"\'') : '1';
+		}
+		return $out;
+	}
+
 	function renderLinks(&$text, $accept_legacy_tags)
 	{
-		$regex_link = '/href="joomgallery:([0-9]+)([a-z,A-Z,0-9,%,=,|, ]*)"/';
+		$regex_link = '/href="joomgallery:([0-9]+)([^}"]*)"/';
 		if ($accept_legacy_tags) {
-			$regex_link = '/href="(?:joomgallery|joomplulink):([0-9]+)([a-z,A-Z,0-9,%,=,|, ]*)"/';
+			$regex_link = '/href="(?:joomgallery|joomplulink):([0-9]+)([^}"]*)"/';
 		}
     	if(preg_match_all($regex_link, $text, $matches, PREG_SET_ORDER))
     	{
 			foreach($matches as $match)
 			{
 				$type = 'image';
-				$options = explode('|', trim($match[2]));
-            foreach ($options as $option) {
-               $opt = explode('=',$option);
-               if ($opt[0]=='type') {
-						$type = $opt[1];
+				$opts = self::parseOptions($match[2]);
+					if (isset($opts['type'])) {
+						$type = $opts['type'];
 						if ($type == 'img') $type = 'image';
 						if ($type == 'thumb') $type = 'thumbnail';
 					}
-					if ($opt[0]=='view' && $opt[1]=='category') $type = 'category';
-				}
-				$output = 'href="'.JoomHelper::getViewRoute($type,$match[1]).'"';
+					if (($opts['view'] ?? '') == 'category') $type = 'category';
+					$output = 'href="'.JoomHelper::getViewRoute($type,$match[1]).'"';
 				$text = str_replace($match[0], $output, $text);
 			}
 		}
@@ -87,10 +100,10 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 
 	public function renderImages(&$text, $accept_legacy_tags)
 	{
-		$regex_tag  = '/{joomgallery:([0-9]+)([a-z,A-Z,0-9,%,=,|, ]*)}/';
+		$regex_tag  = '/{joomgallery:([0-9]+)([^}"]*)}/';
 
 		if ($accept_legacy_tags) {
-			$regex_tag = '/{(?:joomgallery|joomplu):([0-9]+)([a-z,A-Z,0-9,%,=,|, ]*)}/';
+			$regex_tag = '/{(?:joomgallery|joomplu):([0-9]+)([^}"]*)}/';
 		}
 
 		if(preg_match_all($regex_tag, $text, $matches, PREG_SET_ORDER))
@@ -101,47 +114,35 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 
 			foreach($matches as $match)
 			{
-				$type = 'detail';
-				$catlink = false;
-				$linked = true;
-        
-				try {
-					$image = JoomHelper::getRecord('image',$match[1]);
-				} catch (Exeption $e) {
-					Factory::getApplication()->enqueueMessage($e->getMessage(),'error');
-				}
+					$type = 'detail';
+					$linked = true;
+					$image = null;
 
-				if($image)
-				{
-					$figclass = 'joom-image text-center';
-					$floatfig = true;
-					if (strpos($match[2], 'nolink'))
+					try {
+						$image = JoomHelper::getRecord('image',$match[1]);
+					} catch (\Exception $e) {
+						Factory::getApplication()->enqueueMessage($e->getMessage(),'error');
+					}
+
+					if($image)
 					{
-						$linked = false;
-					}
-					$options = explode('|', trim($match[2]));
-					foreach ($options as $option) {
-						$opt = explode('=',$option);
-						if ($opt[0]=='type') {
-							$type = $opt[1];
-							if ($type == 'img') $type = 'image';
-							if ($type == 'orig') $type = 'original';
-							if ($type == 'thumb') $type = 'thumbnail';
+						$figclass = 'joom-image text-center';
+						$opts = self::parseOptions($match[2]);
+						$linked = !isset($opts['nolink']) && ($opts['linked'] ?? '1') !== '0';
+						$floatfig = ($opts['float'] ?? '1') !== '0';
+						$align = $opts['align'] ?? '';
+						// JoomBu writes type=image for the detail size
+						$typeMap = ['image' => 'detail', 'img' => 'detail', 'orig' => 'original', 'thumb' => 'thumbnail'];
+						if (isset($opts['type'])) $type = $typeMap[$opts['type']] ?? $opts['type'];
+						if ($floatfig) {
+							if ($align=='left') $figclass = 'jg-image float-start';
+							if ($align=='right') $figclass = 'jg-image float-end';
 						}
-						if ($opt[0]=='linked' && $opt[1]=='0') $linked=false;
-						if ($opt[0]=='catlink' && $opt[1]) $catlink=true;
-						if ($opt[0]=='float' && $opt[1]=='0') $floatfig=false;
-						if ($opt[0]=='align' && $opt[1]) $align=$opt[1];
-					}
-					if ($floatfig) {
-						if ($align=='left') $figclass = 'jg-image float-start';
-						if ($align=='right') $figclass = 'jg-image float-end';
-					}
-					else {
-						if ($opt[1]=='left') $figclass='joom-image text-start';
-						if ($opt[1]=='right') $figclass='joom-image text-end';
-					}
-            
+						else {
+							if ($align=='left') $figclass='joom-image text-start';
+							if ($align=='right') $figclass='joom-image text-end';
+						}
+
 					$imageurl = JoomHelper::getImg($match[1],$type);
 					// TODO: add catlink if requested
 					// NB: joom-image has width:100% which prevents floating; check other classes?
@@ -149,7 +150,7 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 					if ($linked) $output .= '<a href="'.JoomHelper::getViewRoute('image', $match[1]).'">';
 					$output .= '<img src="'.$imageurl.'" class="figure-img img-fluid rounded" alt="'.$image->title.'">'."\n";
 					if ($linked) $output .= '</a>';
-					if (strpos($match[2], 'caption')) $output .= '<figcaption class="figure-caption '.$caption_align.'">'."{$image->title}</figcaption>\n";
+					if (isset($opts['caption'])) $output .= '<figcaption class="figure-caption '.$caption_align.'">'."{$image->title}</figcaption>\n";
 					$output .= "</figure>\n";
 				}
 				else
@@ -164,10 +165,10 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 
 	public function renderCat(&$text, $accept_legacy_tags)
 	{
-		$regex_cat  = '/{joomgallerycat:([0-9]+)([a-z,0-9,=,",|, ]*)}/';
+		$regex_cat  = '/{joomgallerycat:([0-9]+)([^}]*)}/';
 
 		if ($accept_legacy_tags) {
-			$regex_cat  = '/{(?:joomgallerycat|joomplucat):([0-9]+)([a-z,0-9,=,",|, ]*)}/';
+			$regex_cat  = '/{(?:joomgallerycat|joomplucat):([0-9]+)([^}]*)}/';
 		}
 
 		if(preg_match_all($regex_cat, $text, $matches, PREG_SET_ORDER))
@@ -207,13 +208,9 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 				$show_imgauthor   = $configs->get('jg_category_view_show_imgauthor', 0, 'INT');
 				$show_tags        = $configs->get('jg_category_view_show_tags', 0, 'INT');
 
-				$options = explode('|', trim($match[2]));
-				$max_entries = 0;
-				foreach ($options as $option) {
-					$opt = explode('=',$option);
-					if ($opt[0]=='columns') $num_columns=$opt[1];
-					if ($opt[0]=='limit') $max_entries=$opt[1];
-				}
+				$opts = self::parseOptions($match[2]);
+				$max_entries = (int) ($opts['limit'] ?? 0);
+				if (isset($opts['columns'])) $num_columns = (int) $opts['columns'];
 
 				if (!is_null($catitem = $catModel->item))
 				{ 
@@ -241,7 +238,7 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 						$this->wa->useStyle('com_joomgallery.lightgallery-bundle');
 					}
 
-					$chache_id = $app->input->getInt('id', null);
+					$cache_id = $app->input->getInt('id', null);
 					$app->input->set('id', $catid);
 					$catimages = $catModel->getImages();
 					$app->input->set('id', $cache_id);
@@ -313,12 +310,12 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
 		$language = Factory::getApplication()->getLanguage();
 		$language->load('com_joomgallery', JPATH_ADMINISTRATOR . '/components/com_joomgallery');
 		$language->load('com_joomgallery', JPATH_BASE . '/components/com_joomgallery');
-		$language->load('JoomGalleryPlugin', JPATH_BASE . '/plugins/content/joomgallery');
+		$language->load('plg_content_joomgallery', JPATH_BASE . '/plugins/content/joomgallery');
 
 		// Check existence of JoomGallery and include the interface class
 		if(!\Joomla\CMS\Component\ComponentHelper::isEnabled('com_joomgallery'))
 		{
-			$output = '<p><b>'.JText::_('PLG_JGAL_JG_NOT_INSTALLED').'</b></p>';
+			$output = '<p><b>'.Text::_('PLG_JGAL_JG_NOT_INSTALLED').'</b></p>';
 			$article->text  = $output.$article->text;
 
 			return;
