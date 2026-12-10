@@ -1,4 +1,4 @@
-Unreleased  
+V1.2.0 December 2026  
 Changed: Code style fixed with php-cs-fixer; language strings for the settings moved to the .ini file  
 New: PHPUnit tests for tags, options, manifest and language files; release and offer-update workflows  
 Changed: Plugin name and language files follow Joomla naming (Content - JoomGallery, plg_content_joomgallery); Dutch translation added  
