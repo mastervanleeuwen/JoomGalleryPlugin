@@ -166,6 +166,54 @@ final class TagsTest extends TestCase
         $this->assertStringContainsString('JoomGallery is not installed.', $out);
     }
 
+    private static function images(): array
+    {
+        return [
+            (object) ['id' => 1, 'title' => 'img10', 'date' => '2024-03-01', 'hits' => 5, 'ordering' => 3],
+            (object) ['id' => 2, 'title' => 'Img2', 'date' => '2024-01-01', 'hits' => 50, 'ordering' => 1],
+            (object) ['id' => 3, 'title' => 'img1', 'date' => '2024-02-01', 'hits' => 20, 'ordering' => 2],
+        ];
+    }
+
+    private static function ids(array $images): array
+    {
+        return array_map(static fn ($i) => \is_array($i) ? $i['id'] : $i->id, $images);
+    }
+
+    public static function sortProvider(): array
+    {
+        return [
+            'title is natural, not case sensitive' => ['title', 'asc', [3, 2, 1]],
+            'title desc'                           => ['title', 'desc', [1, 2, 3]],
+            'date'                                 => ['date', 'asc', [2, 3, 1]],
+            'date desc'                            => ['date', 'desc', [1, 3, 2]],
+            'hits desc'                            => ['hits', 'desc', [2, 3, 1]],
+            'ordering'                             => ['ordering', 'asc', [2, 3, 1]],
+            'id desc'                              => ['id', 'DESC', [3, 2, 1]],
+            'sort is not case sensitive'           => ['Title', 'asc', [3, 2, 1]],
+            'unknown field keeps the order'        => ['nonsense', 'asc', [1, 2, 3]],
+        ];
+    }
+
+    #[DataProvider('sortProvider')]
+    public function testSortImages(string $sort, string $dir, array $expected): void
+    {
+        $this->assertSame($expected, self::ids(JoomGalleryPlugin::sortImages(self::images(), $sort, $dir)));
+    }
+
+    public function testSortImagesAcceptsArrays(): void
+    {
+        $images = array_map(static fn ($i) => (array) $i, self::images());
+        $this->assertSame([3, 2, 1], self::ids(JoomGalleryPlugin::sortImages($images, 'title')));
+    }
+
+    public function testRandomKeepsAllImages(): void
+    {
+        $ids = self::ids(JoomGalleryPlugin::sortImages(self::images(), 'random'));
+        sort($ids);
+        $this->assertSame([1, 2, 3], $ids);
+    }
+
     public function testSubscribesToContentPrepare(): void
     {
         $this->assertSame(['onContentPrepare' => 'replaceJGtags'], JoomGalleryPlugin::getSubscribedEvents());

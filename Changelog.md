@@ -1,3 +1,6 @@
+Unreleased  
+New: Category tag options sort (ordering, title, date, created, id, hits, downloads, random) and dir (asc, desc)  
+
 V1.2.0 December 2026  
 Changed: Code style fixed with php-cs-fixer; language strings for the settings moved to the .ini file  
 New: PHPUnit tests for tags, options, manifest and language files; release and offer-update workflows  

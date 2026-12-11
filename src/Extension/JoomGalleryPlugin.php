@@ -43,6 +43,43 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
         return $out;
     }
 
+    /**
+     * Sorts the images of a category.
+     *
+     * $sort: ordering (gallery order), title, date (image date), created, id, hits, downloads or random.
+     * $dir:  asc or desc. Unknown values leave the order as JoomGallery gives it.
+     */
+    public static function sortImages(array $images, string $sort, string $dir = 'asc'): array
+    {
+        $fields = ['ordering' => 'ordering', 'title' => 'title', 'date' => 'date', 'created' => 'created_time',
+          'id' => 'id', 'hits' => 'hits', 'downloads' => 'downloads'];
+        $sort = strtolower($sort);
+
+        if ($sort === 'random') {
+            shuffle($images);
+
+            return $images;
+        }
+
+        if (!isset($fields[$sort])) {
+            return $images;
+        }
+
+        $field = $fields[$sort];
+        $get   = static fn ($image) => \is_array($image) ? ($image[$field] ?? null) : ($image->$field ?? null);
+        $desc  = strtolower($dir) === 'desc' ? -1 : 1;
+
+        usort($images, static function ($a, $b) use ($get, $field, $desc) {
+            $x = $get($a);
+            $y = $get($b);
+            $result = $field === 'title' ? strnatcasecmp((string) $x, (string) $y) : ($x <=> $y);
+
+            return $result * $desc;
+        });
+
+        return $images;
+    }
+
     function renderLinks(&$text, $accept_legacy_tags)
     {
         $regex_link = '/href="joomgallery:([0-9]+)([^}"]*)"/';
@@ -260,6 +297,8 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                     $app->input->set('id', $catid);
                     $catimages = $catModel->getImages();
                     $app->input->set('id', $cache_id);
+
+                    if (isset($opts['sort'])) $catimages = self::sortImages($catimages, $opts['sort'], $opts['dir'] ?? 'asc');
 
                     if ($max_entries != 0) $catimages = \array_slice($catimages, 0, $max_entries);
                     $numb_images = \count($catimages);
