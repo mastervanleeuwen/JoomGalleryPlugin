@@ -1,5 +1,6 @@
 Unreleased  
 New: Category tag options sort (ordering, title, date, created, id, hits, downloads, random) and dir (asc, desc)  
+New: Category tag options top (first X of the sorted list) and shuffle, limit shows Y of them  
 
 V1.2.0 December 2026  
 Changed: Code style fixed with php-cs-fixer; language strings for the settings moved to the .ini file  

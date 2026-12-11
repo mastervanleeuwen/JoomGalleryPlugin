@@ -207,6 +207,24 @@ final class TagsTest extends TestCase
         $this->assertSame([3, 2, 1], self::ids(JoomGalleryPlugin::sortImages($images, 'title')));
     }
 
+    public function testTopThenLimit(): void
+    {
+        // sorted by hits (desc): 2, 3, 1. Top 2 = [2, 3], limit 1 = [2]
+        $this->assertSame([2, 3], self::ids(JoomGalleryPlugin::selectImages(self::images(), ['sort' => 'hits', 'dir' => 'desc', 'top' => '2'])));
+        $this->assertSame([2], self::ids(JoomGalleryPlugin::selectImages(self::images(), ['sort' => 'hits', 'dir' => 'desc', 'top' => '2', 'limit' => '1'])));
+        $this->assertSame([1, 2, 3], self::ids(JoomGalleryPlugin::selectImages(self::images(), [])));
+        $this->assertSame([1, 2], self::ids(JoomGalleryPlugin::selectImages(self::images(), ['limit' => '2'])));
+    }
+
+    public function testShuffleOnlyPicksFromTheTop(): void
+    {
+        for ($i = 0; $i < 20; $i++) {
+            $ids = self::ids(JoomGalleryPlugin::selectImages(self::images(), ['sort' => 'hits', 'dir' => 'desc', 'top' => '2', 'limit' => '1', 'shuffle' => '1']));
+            $this->assertCount(1, $ids);
+            $this->assertContains($ids[0], [2, 3], 'image 1 has the fewest hits and is not in the top 2');
+        }
+    }
+
     public function testRandomKeepsAllImages(): void
     {
         $ids = self::ids(JoomGalleryPlugin::sortImages(self::images(), 'random'));

@@ -80,6 +80,31 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
         return $images;
     }
 
+    /**
+     * Picks the images to show from the tag options:
+     * sort (and dir) -> top (the first X of the sorted list) -> shuffle -> limit (show Y).
+     */
+    public static function selectImages(array $images, array $opts): array
+    {
+        if (isset($opts['sort'])) {
+            $images = self::sortImages($images, $opts['sort'], $opts['dir'] ?? 'asc');
+        }
+
+        $top = (int) ($opts['top'] ?? 0);
+
+        if ($top > 0) {
+            $images = \array_slice($images, 0, $top);
+        }
+
+        if (($opts['shuffle'] ?? '0') !== '0') {
+            shuffle($images);
+        }
+
+        $limit = (int) ($opts['limit'] ?? 0);
+
+        return $limit > 0 ? \array_slice($images, 0, $limit) : $images;
+    }
+
     function renderLinks(&$text, $accept_legacy_tags)
     {
         $regex_link = '/href="joomgallery:([0-9]+)([^}"]*)"/';
@@ -262,7 +287,6 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                 $show_tags        = $configs->get('jg_category_view_show_tags', 0, 'INT');
 
                 $opts = self::parseOptions($match[2]);
-                $max_entries = (int) ($opts['limit'] ?? 0);
 
                 if (isset($opts['columns'])) $num_columns = (int) $opts['columns'];
 
@@ -298,9 +322,7 @@ class JoomGalleryPlugin extends CMSPlugin implements SubscriberInterface
                     $catimages = $catModel->getImages();
                     $app->input->set('id', $cache_id);
 
-                    if (isset($opts['sort'])) $catimages = self::sortImages($catimages, $opts['sort'], $opts['dir'] ?? 'asc');
-
-                    if ($max_entries != 0) $catimages = \array_slice($catimages, 0, $max_entries);
+                    $catimages = self::selectImages($catimages, $opts);
                     $numb_images = \count($catimages);
 
                     // Add and initialize the grid script

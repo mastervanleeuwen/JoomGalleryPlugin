@@ -35,11 +35,18 @@ Options are written after the id. Separate them with spaces or with the pipe sym
 | Option | Description |
 |---|---|
 | `columns` | Number of columns. |
-| `limit` | Maximum number of images (applied after sorting). |
+| `top` | Only use the first X images of the sorted list. |
+| `shuffle` | `1` shuffles the images that are left after `top`. |
+| `limit` | Number of images to show (Y). Applied last. |
 | `sort` | Order of the images: `ordering` (order in JoomGallery), `title` (natural, so img2 comes before img10), `date` (image date), `created`, `id`, `hits`, `downloads` or `random`. Without `sort` the order of JoomGallery is kept. |
 | `dir` | `asc` (default) or `desc`. Use with `sort`. |
 
-Example: `{joomgallerycat:3 sort=date dir=desc limit=6}` shows the six newest images.
+The order is: `sort` and `dir`, then `top`, then `shuffle`, then `limit`.
+
+Examples:
+
+- `{joomgallerycat:3 sort=date dir=desc limit=6}` shows the six newest images.
+- `{joomgallerycat:3 sort=hits dir=desc top=20 shuffle=1 limit=6}` shows six random images from the 20 most viewed.
 
 The defaults come from the JoomGallery settings of the category.
 
